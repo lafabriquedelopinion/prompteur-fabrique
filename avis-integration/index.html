@@ -183,6 +183,11 @@
   </form>
 
   <section id="resultats" hidden>
+    <div class="carte merci" id="deja" hidden>
+      <p class="grand">✅</p>
+      <h2>Vous avez déjà donné votre avis. Merci !</h2>
+      <p class="intro">Un seul avis par téléphone. Voici les résultats en direct.</p>
+    </div>
     <div class="carte merci" id="merci" hidden>
       <p class="grand">🙏</p>
       <h2>Merci pour votre avis ! Jërëjëf.</h2>
@@ -294,6 +299,28 @@
   $("raisons").innerHTML = choix(RAISONS, "raison", "radio");
   $("creneaux").innerHTML = choix(CRENEAUX, "creneau", "radio");
 
+  // Un seul avis par appareil : un identifiant aléatoire est gardé sur le téléphone
+  // (stockage du navigateur + cookie) et la base refuse un second avis avec le même identifiant.
+  var CLE_APP = "avis-integration-2026-12-19-appareil", CLE_FAIT = "avis-integration-2026-12-19";
+  function lire(k) {
+    try { var v = localStorage.getItem(k); if (v) return v; } catch (x) {}
+    var m = document.cookie.match(new RegExp("(?:^|; )" + k + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : null;
+  }
+  function garder(k, v) {
+    try { localStorage.setItem(k, v); } catch (x) {}
+    document.cookie = k + "=" + encodeURIComponent(v) + "; max-age=31536000; path=/; SameSite=Lax";
+  }
+  var appareil = lire(CLE_APP);
+  if (!appareil) {
+    appareil = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+    garder(CLE_APP, appareil);
+  }
+  function dejaRepondu() {
+    garder(CLE_FAIT, "1");
+    $("formulaire").hidden = true; $("merci").hidden = true; $("deja").hidden = false;
+    afficherResultats(false);
+  }
+
   var form = $("formulaire");
   function valeur(nom) { var e = form.querySelector('input[name="' + nom + '"]:checked'); return e ? e.value : null; }
 
@@ -316,7 +343,7 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var present = valeur("present") === "oui";
-    var p = { present: present, nom: $("nom").value };
+    var p = { present: present, nom: $("nom").value, appareil: appareil };
     if (present) {
       p.notes = {};
       SEANCE.concat(INTERVENTIONS).forEach(function (q) { var v = valeur(q[0]); if (v) p.notes[q[0]] = Number(v); });
@@ -332,8 +359,9 @@
     p.suggestion = $("suggestion").value;
     var b = form.querySelector("button"); b.disabled = true; b.textContent = "Envoi…";
     rpc("reunion_avis_envoyer", { p: p }).then(function (d) {
+      if (d && d.erreur === "deja") { dejaRepondu(); return; }
       if (!d || !d.ok) throw new Error((d && d.erreur) || "invalide");
-      try { localStorage.setItem("avis-integration-2026-12-19", "1"); } catch (x) {}
+      garder(CLE_FAIT, "1");
       form.reset(); form.hidden = true; $("merci").hidden = false;
       afficherResultats(true);
     }).catch(function () {
@@ -383,7 +411,8 @@
 
   $("voirResultats").addEventListener("click", function (e) { e.preventDefault(); afficherResultats(true); });
   $("actualiser").addEventListener("click", function () { afficherResultats(false); });
-  if (location.hash === "#resultats") afficherResultats(true);
+  if (lire(CLE_FAIT)) dejaRepondu();
+  else if (location.hash === "#resultats") afficherResultats(true);
 })();
 </script>
 </body>
