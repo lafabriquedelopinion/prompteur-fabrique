@@ -98,6 +98,43 @@
     .legende { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; color: var(--doux); margin: 0 0 16px; }
     .legende span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--c); }
     .vide { color: var(--doux); font-style: italic; }
+    #resultats { margin-inline: calc(50% - min(50vw - 16px, 500px)); }
+    .tableau { background: linear-gradient(180deg, var(--vert-clair), #fff 70%); }
+    .resume { margin: 4px 0 16px; font-size: 1.1rem; line-height: 1.5; }
+    .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .tuile { background: #fff; border: 1px solid var(--bordure); border-radius: 14px; padding: 14px; text-align: center; }
+    .tuile strong { display: block; font: 700 2rem/1.1 "Sora", "Segoe UI", system-ui, sans-serif; color: var(--vert-fonce); }
+    .tuile strong small { font-size: .95rem; color: var(--doux); font-weight: 600; }
+    .tuile span { display: block; font-size: .85rem; color: var(--doux); margin-top: 4px; }
+    .tuile svg { display: block; margin: 0 auto 4px; }
+    .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 16px; }
+    .groupe { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ocre-fonce); font-weight: 700; margin: 16px 0 4px; }
+    .groupe:first-child { margin-top: 0; }
+    .div { display: grid; grid-template-columns: minmax(140px, 36%) 1fr 74px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #F0EEE8; }
+    .div:last-child { border-bottom: 0; }
+    .div-nom { font-size: .95rem; line-height: 1.25; }
+    .div-nom small { display: block; color: var(--doux); font-size: .8rem; }
+    .piste { position: relative; height: 22px; }
+    .piste::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; border-left: 2px solid #9AA39E; }
+    .piste div { position: absolute; top: 0; height: 100%; }
+    .div-moy { text-align: right; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+    .div-moy small { display: block; color: var(--doux); font-weight: 400; font-size: .78rem; }
+    .axe { display: grid; grid-template-columns: minmax(140px, 36%) 1fr 74px; gap: 10px; font-size: .75rem; color: var(--doux); margin-top: 6px; }
+    .axe div { display: flex; justify-content: space-between; }
+    @media (max-width: 560px) {
+      .div { grid-template-columns: 1fr 64px; row-gap: 4px; }
+      .div-nom { grid-column: 1 / -1; }
+      .axe { grid-template-columns: 1fr 64px; }
+      .axe > span:first-child { display: none; }
+    }
+    .classe { display: grid; grid-template-columns: 22px minmax(0, 1fr) 1fr 52px; gap: 8px; align-items: center; margin: 0 0 10px; font-size: .95rem; }
+    .classe .barre div { background: var(--c); }
+    .classe b { text-align: right; }
+    @media (max-width: 560px) {
+      .classe { grid-template-columns: 22px 1fr 40px; grid-template-areas: "v n m" ". b b"; row-gap: 4px; }
+      .classe svg { grid-area: v; } .classe span { grid-area: n; } .classe .barre { grid-area: b; } .classe b { grid-area: m; }
+    }
+    .confid { text-align: center; color: var(--doux); font-size: .9rem; margin: 4px 0 12px; }
     [hidden] { display: none !important; }
     footer.signature { text-align: center; color: #7A857F; font-size: 12.5px; line-height: 1.6; padding: 28px 16px 22px; }
     footer.signature a { color: inherit; }
@@ -111,6 +148,7 @@
     <p class="surtitre">École du Parti Daaray Seex Anta Jóob</p>
     <h1>Votre avis sur la séance d'intégration</h1>
     <p class="intro">Samedi 19 décembre 2026 · Touchez le visage qui correspond à votre note, de 0 (pas du tout content) à 5 (très content). Ajoutez une remarque si vous le souhaitez. Moins de 2 minutes.</p>
+    <p style="margin:10px 0 0"><a href="#resultats" id="voirResultatsHaut" style="color:var(--vert);font-weight:700">📊 Voir les résultats en direct</a></p>
   </header>
 
   <form id="formulaire" novalidate>
@@ -193,19 +231,29 @@
       <h2>Merci pour votre avis ! Jërëjëf.</h2>
       <p class="intro">Voici les résultats en direct.</p>
     </div>
-    <div class="carte">
-      <h2>Participation</h2>
-      <div class="chiffres" id="chiffres"></div>
-      <p class="aide" id="nbReponses" style="margin:8px 0 0"></p>
+    <div class="carte tableau">
+      <p class="surtitre">Résultats en direct</p>
+      <h2>Bilan de la séance</h2>
+      <p class="resume" id="resume"></p>
+      <div class="tuiles" id="tuiles"></div>
     </div>
     <div class="carte">
-      <h2>Satisfaction des participants</h2>
+      <h2>Intérêt et désintérêt, thème par thème</h2>
+      <p class="aide">À gauche du trait : les notes basses (0 à 2). À droite : les notes hautes (4 et 5). La note 3 est partagée au milieu. La longueur montre la part des répondants.</p>
       <div class="legende" id="legende"></div>
-      <div id="resNotes"></div>
+      <div id="resNotes" role="img" aria-label="Répartition des notes de 0 à 5 pour chaque thème"></div>
     </div>
-    <div class="carte">
-      <h2>Le plus utile</h2>
-      <div id="resUtile"></div>
+    <div class="duo">
+      <div class="carte">
+        <h2>Classement des interventions</h2>
+        <p class="aide">Note moyenne sur 5</p>
+        <div id="resClassement"></div>
+      </div>
+      <div class="carte">
+        <h2>Le plus utile</h2>
+        <p class="aide">Plusieurs choix possibles</p>
+        <div id="resUtile"></div>
+      </div>
     </div>
     <div class="carte">
       <h2>Pourquoi certains n'ont pas pu participer</h2>
@@ -213,6 +261,7 @@
       <h2 style="margin-top:18px">Moment préféré pour la prochaine séance</h2>
       <div id="resCreneaux"></div>
     </div>
+    <p class="confid">🔒 Seuls des totaux sont publiés : ni les noms ni les remarques ne sont affichés.</p>
     <button type="button" class="lien" id="actualiser">Actualiser les résultats</button>
   </section>
   <p style="text-align:center;margin:12px 0 0"><a href="#resultats" id="voirResultats" style="color:var(--vert);font-weight:700">Voir les résultats</a></p>
@@ -382,34 +431,66 @@
     }).join("");
   }
 
+  function virgule(x, d) { return Number(x).toFixed(d).replace(".", ","); }
+  function divergente(q, n) {
+    var nom = '<div class="div-nom">' + esc(q[1]) + (q[2] ? '<small>' + esc(q[2]) + '</small>' : '') + '</div>';
+    if (!n || !Number(n.nombre)) return '<div class="div">' + nom + '<div class="piste"></div><div class="div-moy vide">—</div></div>';
+    var rep = n.repartition.map(Number), tot = Number(n.nombre) || 1;
+    var parts = rep.map(function (v) { return v / tot; });
+    var x = 50 - (parts[0] + parts[1] + parts[2] + parts[3] / 2) * 50, segs = "";
+    parts.forEach(function (p, i) {
+      if (!p) return;
+      segs += '<div style="left:' + x + '%;width:' + (p * 50) + '%;background:' + COULEURS[i] + '" title="Note ' + i + ' : ' + rep[i] + ' (' + Math.round(p * 100) + ' %)"></div>';
+      x += p * 50;
+    });
+    var ch = rep.map(function (v, i) { return "note " + i + " : " + v; }).join(", ");
+    return '<div class="div">' + nom + '<div class="piste" aria-label="' + esc(q[1] + " – " + ch) + '">' + segs + '</div><div class="div-moy">' + virgule(n.moyenne, 1) + ' / 5<small>' + tot + ' avis</small></div></div>';
+  }
+
   function afficherResultats(defiler) {
     $("resultats").hidden = false; $("voirResultats").hidden = true;
     rpc("reunion_avis_resultats").then(function (r) {
-      var absents = r.inscrits - r.presents_zoom;
-      $("chiffres").innerHTML =
-        '<div class="chiffre"><strong>' + Number(r.inscrits) + '</strong><span>inscrits</span></div>' +
-        '<div class="chiffre"><strong>' + Number(r.presents_zoom) + '</strong><span>présents sur Zoom</span></div>' +
-        '<div class="chiffre alerte"><strong>' + Number(absents) + '</strong><span>inscrits absents</span></div>';
-      $("nbReponses").textContent = Number(r.reponses) + " réponse(s) au questionnaire : " + Number(r.reponses_presents) + " présent(s), " + Number(r.reponses_absents) + " absent(s).";
-      $("legende").innerHTML = MOTS.map(function (m, i) { return '<span style="--c:' + COULEURS[i] + '">' + i + " · " + m + '</span>'; }).join("");
       var notes = r.notes || {};
-      var html = SEANCE.concat(INTERVENTIONS).map(function (q) {
-        var n = notes[q[0]];
-        if (!n) return '<div class="ligne"><div class="ligne-tete"><span>' + esc(q[1]) + '</span><b class="vide">—</b></div></div>';
-        var moy = Number(n.moyenne), v = visage(Math.min(5, Math.max(0, Math.round(moy))), 20).replace('<svg', '<svg style="vertical-align:-5px"');
-        return '<div class="ligne"><div class="ligne-tete"><span>' + esc(q[1]) + '</span><b>' + v + " " + moy.toFixed(1).replace(".", ",") + ' / 5 · ' + Number(n.nombre) + ' avis</b></div>' + pile(n.repartition.map(Number)) + '</div>';
-      }).join("");
-      $("resNotes").innerHTML = html;
+      var g = notes.globale, nbRep = Number(r.reponses) || 0;
+      var sat = g && Number(g.nombre) ? Math.round((Number(g.repartition[4]) + Number(g.repartition[5])) * 100 / Number(g.nombre)) : null;
+      var classement = INTERVENTIONS.filter(function (q) { return notes[q[0]] && Number(notes[q[0]].nombre); })
+        .map(function (q) { return [q, Number(notes[q[0]].moyenne)]; })
+        .sort(function (a, b) { return b[1] - a[1]; });
+      var tauxPres = Number(r.inscrits) ? virgule(Number(r.presents_zoom) * 100 / Number(r.inscrits), 1) : "—";
+
+      if (!nbRep) $("resume").textContent = "Aucune réponse pour l'instant : les graphiques se rempliront au fil des réponses.";
+      else $("resume").innerHTML = "<b>" + nbRep + "</b> personne" + (nbRep > 1 ? "s ont" : " a") + " donné son avis." +
+        (g && Number(g.nombre) ? " La séance obtient <b>" + virgule(g.moyenne, 1) + " / 5</b> et <b>" + sat + " %</b> des répondants s'en disent satisfaits (note 4 ou 5)." : "") +
+        (classement.length ? " Intervention la mieux notée : <b>" + esc(classement[0][0][1]) + "</b> (" + virgule(classement[0][1], 1) + " / 5)." : "");
+
+      var face = g && Number(g.nombre) ? visage(Math.min(5, Math.max(0, Math.round(Number(g.moyenne)))), 40) : "";
+      $("tuiles").innerHTML =
+        '<div class="tuile">' + face + '<strong>' + (g && Number(g.nombre) ? virgule(g.moyenne, 1) : "—") + '<small> / 5</small></strong><span>note de la séance</span></div>' +
+        '<div class="tuile"><strong>' + (sat === null ? "—" : sat) + '<small> %</small></strong><span>de satisfaits (4 ou 5)</span></div>' +
+        '<div class="tuile"><strong>' + nbRep + '</strong><span>réponses (' + Number(r.reponses_presents) + ' présents, ' + Number(r.reponses_absents) + ' absents)</span></div>' +
+        '<div class="tuile"><strong>' + Number(r.presents_zoom) + '<small> / ' + Number(r.inscrits) + '</small></strong><span>présents sur Zoom (' + tauxPres + ' %)</span></div>';
+
+      $("legende").innerHTML = MOTS.map(function (m, i) { return '<span style="--c:' + COULEURS[i] + '">' + i + " · " + m + '</span>'; }).join("");
+      $("resNotes").innerHTML = '<p class="groupe">La séance</p>' + SEANCE.map(function (q) { return divergente(q, notes[q[0]]); }).join("") +
+        '<p class="groupe">Les interventions</p>' + INTERVENTIONS.map(function (q) { return divergente(q, notes[q[0]]); }).join("") +
+        '<div class="axe"><span></span><div><span>100 %</span><span>50 %</span><span>0</span><span>50 %</span><span>100 %</span></div><span></span></div>';
+
+      $("resClassement").innerHTML = classement.length ? classement.map(function (c, i) {
+        var k = Math.min(5, Math.max(0, Math.round(c[1])));
+        return '<div class="classe" style="--c:' + COULEURS[k] + '">' + visage(k, 22) + '<span>' + (i + 1) + ". " + esc(c[0][1]) + '</span><div class="barre"><div style="width:' + (c[1] * 20) + '%"></div></div><b>' + virgule(c[1], 1) + '</b></div>';
+      }).join("") : '<p class="vide">Pas encore de note.</p>';
+
       $("resUtile").innerHTML = barres(UTILES, r.utile || {});
       $("resRaisons").innerHTML = barres(RAISONS, r.raisons || {});
       $("resCreneaux").innerHTML = barres(CRENEAUX, r.creneaux || {});
       if (defiler) $("resultats").scrollIntoView({ behavior: "smooth", block: "start" });
     }).catch(function () {
-      $("resNotes").innerHTML = '<p class="vide">Résultats indisponibles pour le moment.</p>';
+      $("resume").textContent = "Résultats indisponibles pour le moment. Réessayez dans un instant.";
     });
   }
 
   $("voirResultats").addEventListener("click", function (e) { e.preventDefault(); afficherResultats(true); });
+  $("voirResultatsHaut").addEventListener("click", function (e) { e.preventDefault(); afficherResultats(true); });
   $("actualiser").addEventListener("click", function () { afficherResultats(false); });
   if (lire(CLE_FAIT)) dejaRepondu();
   else if (location.hash === "#resultats") afficherResultats(true);
