@@ -192,7 +192,7 @@
         <fieldset class="q">
           <legend>Pourquoi n'avez-vous pas pu participer ?</legend>
           <div id="raisons"></div>
-          <input type="text" id="raison-autre" name="raison_autre" maxlength="300" placeholder="Précisez (facultatif)" hidden>
+          <input type="text" id="raison-precision" name="raison_autre" maxlength="300" placeholder="Précisez (facultatif)" hidden>
         </fieldset>
         <fieldset class="q">
           <legend>Souhaitez-vous recevoir le compte rendu et les supports de présentation ?</legend>
@@ -379,7 +379,7 @@
     $("partieB").hidden = p !== "non";
     $("envoi").hidden = !p;
     $("partieRemarques").hidden = !p;
-    $("raison-autre").hidden = valeur("raison") !== "autre";
+    $("raison-precision").hidden = valeur("raison") !== "autre";
     if (e.target.name === "present") $("message").hidden = true;
   });
 
@@ -401,7 +401,7 @@
     } else {
       p.raison = valeur("raison");
       if (!p.raison) return erreur("Choisissez la raison de votre absence.");
-      p.raison_autre = $("raison-autre").value;
+      p.raison_autre = $("raison-precision").value;
       var cr = valeur("compte_rendu"); if (cr) p.compte_rendu = cr === "oui";
       p.creneau = valeur("creneau");
     }
