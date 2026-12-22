@@ -135,6 +135,11 @@
       .classe svg { grid-area: v; } .classe span { grid-area: n; } .classe .barre { grid-area: b; } .classe b { grid-area: m; }
     }
     /* Observations (accès réservé) */
+    .bouton-obs { display: flex; align-items: center; justify-content: center; gap: 10px; width: min(100%, 420px); min-height: 58px; margin: 16px auto 0; padding: 10px 18px; border-radius: 14px; background: var(--vert); color: #fff; font-weight: 700; font-size: 1.15rem; line-height: 1.2; text-align: left; text-decoration: none; box-shadow: 0 3px 10px rgba(18, 66, 47, .28); }
+    .bouton-obs:hover { background: var(--vert-fonce); }
+    .bouton-obs:focus-visible { outline: 3px solid var(--ocre-fonce); outline-offset: 3px; }
+    .bouton-obs span { font-size: 1.5rem; line-height: 1; }
+    .bouton-obs small { display: block; font-weight: 400; font-size: .9rem; }
     #observations { max-width: 760px; margin: 0 auto; }
     #observations input { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; min-height: 48px; border: 2px solid var(--bordure); border-radius: 10px; background: #fff; color: inherit; margin-bottom: 8px; }
     .message.ok { background: var(--vert-clair); color: var(--vert-fonce); }
@@ -157,6 +162,7 @@
     <h1>Votre avis sur la séance d'intégration</h1>
     <p class="intro">Samedi 19 décembre 2026 · Touchez le visage qui correspond à votre note, de 0 (pas du tout content) à 5 (très content). Ajoutez une remarque si vous le souhaitez. Moins de 2 minutes.</p>
     <p style="margin:10px 0 0"><a href="#resultats" id="voirResultatsHaut" style="color:var(--vert);font-weight:700">📊 Voir les résultats en direct</a></p>
+    <a href="#observations" class="bouton-obs"><span aria-hidden="true">🔒</span><b>Observations écrites<small>Accès réservé aux responsables</small></b></a>
   </header>
 
   <form id="formulaire" novalidate>
@@ -300,7 +306,7 @@
     </div>
   </section>
   <p style="text-align:center;margin:12px 0 0"><a href="#resultats" id="voirResultats" style="color:var(--vert);font-weight:700">Voir les résultats</a></p>
-  <p style="text-align:center;margin:12px 0 0"><a href="#observations" id="voirObservations" style="color:var(--doux)">🔒 Observations écrites (accès réservé)</a></p>
+  <a href="#observations" class="bouton-obs"><span aria-hidden="true">🔒</span><b>Observations écrites<small>Accès réservé aux responsables</small></b></a>
 
 </main>
 <script>
@@ -590,7 +596,7 @@
     }).join("") || '<p class="vide">Aucune observation ne correspond.</p>';
   }
   function ouvrirObservations() {
-    $("observations").hidden = false; $("voirObservations").hidden = true;
+    $("observations").hidden = false;
     if (!session) { try { session = JSON.parse(localStorage.getItem(STOCK) || "null"); } catch (x) { session = null; } }
     if (session && session.r) obsCharger(); else obsMontrer("obsEmail");
     $("observations").scrollIntoView({ block: "start" });
@@ -599,7 +605,12 @@
     var b = formulaire.querySelector("button"), t = b.textContent; b.disabled = true; b.textContent = "Patientez…";
     travail().catch(function () { obsMessage("Pas de connexion Internet. Réessayez."); }).then(function () { b.disabled = false; b.textContent = t; });
   }
-  $("voirObservations").addEventListener("click", function (e) { e.preventDefault(); ouvrirObservations(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".bouton-obs"), function (b) {
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      if ($("observations").hidden) ouvrirObservations(); else $("observations").scrollIntoView({ block: "start" });
+    });
+  });
   $("obsEmail").addEventListener("submit", function (e) {
     e.preventDefault(); obsMessage("");
     var email = $("obs-email").value.trim().toLowerCase();
