@@ -134,6 +134,16 @@
       .classe { grid-template-columns: 22px 1fr 40px; grid-template-areas: "v n m" ". b b"; row-gap: 4px; }
       .classe svg { grid-area: v; } .classe span { grid-area: n; } .classe .barre { grid-area: b; } .classe b { grid-area: m; }
     }
+    /* Observations (accès réservé) */
+    #observations { max-width: 760px; margin: 0 auto; }
+    #observations input { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; min-height: 48px; border: 2px solid var(--bordure); border-radius: 10px; background: #fff; color: inherit; margin-bottom: 8px; }
+    .message.ok { background: var(--vert-clair); color: var(--vert-fonce); }
+    .filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+    .filtres button { width: auto; min-height: 44px; margin: 0; padding: 6px 14px; font-size: .95rem; background: var(--vert-clair); color: var(--vert-fonce); }
+    .filtres button[aria-pressed=true] { background: var(--vert); color: #fff; }
+    .remarque { padding: 14px 0; border-top: 1px solid var(--bordure); }
+    .remarque p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+    .remarque small { display: block; margin-top: 6px; color: var(--doux); }
     .confid { text-align: center; color: var(--doux); font-size: .9rem; margin: 4px 0 12px; }
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .smiley { transition: none; } }
@@ -259,16 +269,45 @@
       <h2 style="margin-top:18px">Moment préféré pour la prochaine séance</h2>
       <div id="resCreneaux"></div>
     </div>
-    <p class="confid">🔒 Seuls des totaux sont publiés : ni les noms ni les remarques ne sont affichés.</p>
+    <p class="confid">🔒 Seuls des totaux sont publics : les noms ne sont pas affichés, et les remarques écrites sont lues par les seuls responsables autorisés.</p>
     <button type="button" class="lien" id="actualiser">Actualiser les résultats</button>
   </section>
+  <section id="observations" hidden>
+    <div class="carte">
+      <p class="surtitre">Accès réservé</p>
+      <h2>Observations écrites</h2>
+      <form id="obsEmail" novalidate hidden>
+        <p class="aide">Entrez votre adresse e-mail : si elle est autorisée, vous recevrez un code. Il n'est demandé qu'une fois sur cet appareil.</p>
+        <label class="titre" for="obs-email">Adresse e-mail</label>
+        <input type="email" id="obs-email" autocomplete="email" inputmode="email">
+        <button type="submit">Recevoir mon code</button>
+      </form>
+      <form id="obsCode" novalidate hidden>
+        <label class="titre" for="obs-code">Code reçu par e-mail</label>
+        <input type="text" id="obs-code" autocomplete="one-time-code" inputmode="numeric" maxlength="10">
+        <button type="submit">Valider</button>
+        <button type="button" class="lien" id="obsChanger">Changer d'adresse ou redemander un code</button>
+      </form>
+      <div id="obsListe" hidden>
+        <p class="aide" id="obsNombre" aria-live="polite"></p>
+        <input type="search" id="obs-mot" placeholder="Chercher un mot" aria-label="Chercher un mot dans les observations">
+        <div class="filtres" id="obsFiltres"></div>
+        <div id="obsRemarques"></div>
+        <button type="button" class="lien" id="obsActualiser">Actualiser les observations</button>
+        <button type="button" class="lien" id="obsQuitter">Me déconnecter</button>
+      </div>
+      <p class="message" id="obsMessage" role="status" hidden></p>
+    </div>
+  </section>
   <p style="text-align:center;margin:12px 0 0"><a href="#resultats" id="voirResultats" style="color:var(--vert);font-weight:700">Voir les résultats</a></p>
+  <p style="text-align:center;margin:12px 0 0"><a href="#observations" id="voirObservations" style="color:var(--doux)">🔒 Observations écrites (accès réservé)</a></p>
 
 </main>
 <script>
 // Questionnaire de satisfaction de la séance d'intégration du 19/12/2026.
 // Les réponses passent par les fonctions reunion_avis_envoyer et reunion_avis_resultats ;
-// la page publique n'affiche que des totaux, jamais les réponses individuelles ni les suggestions.
+// la page publique n'affiche que des totaux. Les remarques écrites (#observations) passent par
+// reunion_avis_remarques : la base vérifie l'adresse connectée à chaque appel, cette page ne décide rien.
 (function () {
   "use strict";
   var BASE = "https://wvnozjsnngjunwnmvbrh.supabase.co/rest/v1/rpc/";
@@ -486,8 +525,117 @@
   $("voirResultats").addEventListener("click", function (e) { e.preventDefault(); afficherResultats(true); });
   $("voirResultatsHaut").addEventListener("click", function (e) { e.preventDefault(); afficherResultats(true); });
   $("actualiser").addEventListener("click", function () { afficherResultats(false); });
+
+  // ---------- Observations écrites : code reçu par e-mail, puis session gardée sur l'appareil ----------
+  var AUTH = "https://wvnozjsnngjunwnmvbrh.supabase.co/auth/v1", STOCK = "avis_observations_session";
+  var session = null, adresse = "", remarques = [], theme = "";
+  var THEMES = [
+    ["", "Toutes", /(?:)/],
+    ["duree", "Durée et horaires", /duree?|temps|heure|horaire|retard|timing|long|1h30|chronogramme|planning|charge/],
+    ["parole", "Prise de parole et animation", /parole|moderat|micro|intervenant|interventions|s.exprimer|president de seance|transparence|mains lev/],
+    ["documents", "Documents et comptes rendus", /document|resume|support|synthese|drive|version ecrite|tdr|ressources/],
+    ["plateforme", "Plateforme et technique", /plateforme|digital|connexion|technique|co-host|ordinateur|logo/]
+  ];
+  function plat(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function obsMontrer(id) { ["obsEmail", "obsCode", "obsListe"].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function obsMessage(t, type) { var m = $("obsMessage"); m.textContent = t || ""; m.hidden = !t; m.className = "message " + (type || "erreur"); }
+  function authAppel(chemin, corps, jeton) {
+    var h = { apikey: CLE, "content-type": "application/json" };
+    if (jeton) h.authorization = "Bearer " + jeton;
+    return fetch(AUTH + chemin, { method: "POST", headers: h, body: JSON.stringify(corps || {}) });
+  }
+  function obsGarder(s) {
+    session = { a: s.access_token, r: s.refresh_token, fin: Date.now() + (s.expires_in || 3600) * 1000 - 60000 };
+    try { localStorage.setItem(STOCK, JSON.stringify(session)); } catch (x) {}
+  }
+  function obsOublier() { session = null; remarques = []; $("obsRemarques").innerHTML = ""; try { localStorage.removeItem(STOCK); } catch (x) {} }
+  function renouveler() {
+    return authAppel("/token?grant_type=refresh_token", { refresh_token: session.r }).then(function (r) {
+      if (r.ok) return r.json().then(obsGarder);
+      throw new Error(r.status === 400 || r.status === 401 || r.status === 403 ? "session" : "reseau");
+    });
+  }
+  function demander(renouvele) {
+    var pret = session.fin > Date.now() ? Promise.resolve() : renouveler().then(function () { renouvele = true; });
+    return pret.then(function () {
+      return fetch(BASE + "reunion_avis_remarques", { method: "POST", headers: { apikey: CLE, authorization: "Bearer " + session.a, "content-type": "application/json" }, body: "{}" });
+    }).then(function (r) {
+      if (r.ok) return r.json();
+      if (r.status === 401) { if (renouvele) throw new Error("session"); return renouveler().then(function () { return demander(true); }); }
+      throw new Error(r.status === 403 ? "droits" : "reseau");
+    });
+  }
+  function obsCharger() {
+    obsMessage("Chargement…", "ok");
+    return demander(false).then(function (d) {
+      remarques = d || []; obsMessage(""); obsMontrer("obsListe"); obsAfficher();
+    }).catch(function (e) {
+      if (e.message === "session" || e.message === "droits") {
+        obsOublier(); obsMontrer("obsEmail");
+        obsMessage(e.message === "droits" ? "Cette adresse n'est pas autorisée à lire les observations." : "Votre connexion a expiré : demandez un nouveau code.");
+      } else obsMessage("Observations indisponibles pour le moment. Vérifiez votre connexion et réessayez.");
+    });
+  }
+  function obsAfficher() {
+    var textes = remarques.map(function (r) { return plat((r.remarque || "") + " " + (r.raison || "")); });
+    $("obsFiltres").innerHTML = THEMES.map(function (t) {
+      return '<button type="button" data-theme="' + t[0] + '" aria-pressed="' + (t[0] === theme) + '">' + t[1] + " (" + textes.filter(function (x) { return t[2].test(x); }).length + ")</button>";
+    }).join("");
+    var mot = plat($("obs-mot").value.trim()), motif = THEMES.filter(function (t) { return t[0] === theme; })[0][2];
+    var liste = remarques.filter(function (r, i) { return motif.test(textes[i]) && textes[i].indexOf(mot) >= 0; });
+    $("obsNombre").textContent = liste.length + (liste.length > 1 ? " observations" : " observation") + ", de la plus récente à la plus ancienne. Thèmes repérés par mots-clés.";
+    $("obsRemarques").innerHTML = liste.map(function (r) {
+      return '<div class="remarque">' + (r.remarque ? "<p>" + esc(r.remarque) + "</p>" : "") + (r.raison ? "<p><b>Raison de l'absence :</b> " + esc(r.raison) + "</p>" : "") +
+        "<small>" + (r.present ? "Présent(e)" : "Absent(e)") + " · " + new Date(r.date).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + "</small></div>";
+    }).join("") || '<p class="vide">Aucune observation ne correspond.</p>';
+  }
+  function ouvrirObservations() {
+    $("observations").hidden = false; $("voirObservations").hidden = true;
+    if (!session) { try { session = JSON.parse(localStorage.getItem(STOCK) || "null"); } catch (x) { session = null; } }
+    if (session && session.r) obsCharger(); else obsMontrer("obsEmail");
+    $("observations").scrollIntoView({ block: "start" });
+  }
+  function obsEnvoi(formulaire, travail) {
+    var b = formulaire.querySelector("button"), t = b.textContent; b.disabled = true; b.textContent = "Patientez…";
+    travail().catch(function () { obsMessage("Pas de connexion Internet. Réessayez."); }).then(function () { b.disabled = false; b.textContent = t; });
+  }
+  $("voirObservations").addEventListener("click", function (e) { e.preventDefault(); ouvrirObservations(); });
+  $("obsEmail").addEventListener("submit", function (e) {
+    e.preventDefault(); obsMessage("");
+    var email = $("obs-email").value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return obsMessage("Adresse e-mail invalide.");
+    obsEnvoi(e.target, function () {
+      return authAppel("/otp", { email: email, create_user: false }).then(function (r) {
+        if (r.status === 429) return obsMessage("Trop de demandes de code : patientez une minute.");
+        if (!r.ok) return obsMessage("Aucun code n'a pu être envoyé à cette adresse.");
+        adresse = email; $("obs-code").value = ""; obsMontrer("obsCode");
+        obsMessage("Un code vient d'être envoyé à " + email + ". Regardez aussi dans les courriers indésirables.", "ok"); $("obs-code").focus();
+      });
+    });
+  });
+  $("obsCode").addEventListener("submit", function (e) {
+    e.preventDefault(); obsMessage("");
+    var code = $("obs-code").value.replace(/\s/g, "");
+    if (!code) return obsMessage("Saisissez le code reçu par e-mail.");
+    obsEnvoi(e.target, function () {
+      return authAppel("/verify", { type: "email", email: adresse, token: code }).then(function (r) {
+        if (!r.ok) return obsMessage(r.status === 429 ? "Trop d'essais : patientez une minute." : "Code incorrect ou expiré. Demandez un nouveau code.");
+        return r.json().then(function (s) { obsGarder(s); return obsCharger(); });
+      });
+    });
+  });
+  $("obsChanger").addEventListener("click", function () { obsMessage(""); obsMontrer("obsEmail"); });
+  $("obsActualiser").addEventListener("click", obsCharger);
+  $("obsQuitter").addEventListener("click", function () {
+    if (session) authAppel("/logout?scope=local", {}, session.a).catch(function () {});
+    obsOublier(); obsMontrer("obsEmail"); obsMessage("Vous êtes déconnecté.", "ok");
+  });
+  $("obs-mot").addEventListener("input", obsAfficher);
+  $("obsFiltres").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { theme = b.getAttribute("data-theme"); obsAfficher(); } });
+
   if (lire(CLE_FAIT)) dejaRepondu();
   else if (location.hash === "#resultats") afficherResultats(true);
+  if (location.hash === "#observations") ouvrirObservations();
 })();
 </script>
 </body>
