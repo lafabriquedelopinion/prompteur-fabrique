@@ -23,3 +23,4 @@ summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;fo
 video{width:100%;border-radius:12px;background:#000;aspect-ratio:1;object-fit:cover}
 .pm{display:grid;grid-template-columns:68px 1fr 68px;align-items:center;gap:12px;text-align:center}.pm button{height:68px;font-size:28px}.pm b{font-size:54px;line-height:1}
 .fin{border-top:2px solid var(--ink);padding-top:10px}.fin b{font-size:42px;line-height:1.1}.mal{color:var(--mal);font-weight:600}.bandeau{background:var(--or);color:#0d1f24;text-align:center;padding:8px 16px;font-size:15px;font-weight:600}
+.logo{display:flex;align-items:center;gap:9px;min-height:44px;color:#fff;text-decoration:none}header .t{align-items:center}header .logo b{font-size:23px;letter-spacing:-.3px}
